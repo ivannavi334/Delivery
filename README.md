@@ -4,15 +4,16 @@ Django-проект на Python 3.12 и Poetry.
 
 ## Локальный запуск
 
+При первом запуске создайте в корне проекта файл `.env` со строкой
+`POSTGRES_PASSWORD=ваш_локальный_пароль`. Если файл уже есть, используйте его.
 Выполните из корня проекта:
 
 ```bash
-poetry install
-poetry run python src/manage.py migrate
-poetry run python src/manage.py runserver
+docker compose up
 ```
 
-Откройте http://127.0.0.1:8000/.
+Откройте http://127.0.0.1:8000/api/parcel-types/.
+После изменения зависимостей пересоберите образ командой `docker compose up --build`.
 
 ## Проверки кода
 
