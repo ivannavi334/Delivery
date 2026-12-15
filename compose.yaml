@@ -1,3 +1,14 @@
+x-app: &app
+  build: .
+  environment:
+    CELERY_BROKER_URL: amqp://delivery:${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}@rabbitmq:5672//
+    REDIS_URL: redis://redis:6379/0
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  volumes:
+    - ./src:/app/src
+
 services:
   db:
     image: postgres:17
@@ -20,21 +31,42 @@ services:
     ports:
       - "127.0.0.1:6380:6379"
 
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: delivery
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   web:
-    build: .
+    <<: *app
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      REDIS_URL: redis://redis:6379/0
-      POSTGRES_HOST: db
-      POSTGRES_PORT: "5432"
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      rabbitmq:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
-    volumes:
-      - ./src:/app/src
     command: sh -c "poetry run python src/manage.py migrate && exec poetry run python src/manage.py runserver 0.0.0.0:8000"
+
+  worker:
+    <<: *app
+    depends_on:
+      web:
+        condition: service_started
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    command: poetry run celery --workdir src -A config.celery worker -l INFO --concurrency=2
 
 volumes:
   postgres_data:
+  rabbitmq_data:

@@ -1,7 +1,10 @@
+import logging
 from uuid import UUID, uuid4
 
+from amqp.exceptions import AMQPError
 from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
+from kombu.exceptions import OperationalError
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.generics import ListAPIView
@@ -17,6 +20,9 @@ from .serializers import (
     ParcelRegistrationSerializer,
     ParcelTypeSerializer,
 )
+from .tasks import register_parcel
+
+logger = logging.getLogger(__name__)
 
 
 class ParcelTypeListView(ListAPIView):
@@ -77,5 +83,15 @@ def parcel_collection(request: Request) -> Response:
     session = request.session
     if "parcel_owner_id" not in session:
         session["parcel_owner_id"] = str(uuid4())
-    parcel = serializer.save(owner_id=session["parcel_owner_id"])
-    return Response({"id": parcel.pk}, status=status.HTTP_201_CREATED)
+    parcel_id = str(uuid4())
+    try:
+        register_parcel.delay(
+            parcel_id, session["parcel_owner_id"], dict(serializer.data)
+        )
+    except (OperationalError, AMQPError, OSError):
+        logger.exception("Не удалось подтвердить публикацию посылки %s", parcel_id)
+        return Response(
+            {"error": {"code": "queue_unavailable", "message": "Очередь недоступна"}},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    return Response({"id": parcel_id}, status=status.HTTP_202_ACCEPTED)
