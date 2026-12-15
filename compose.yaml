@@ -15,12 +15,18 @@ services:
       timeout: 3s
       retries: 15
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6380:6379"
+
   web:
     build: .
     depends_on:
       db:
         condition: service_healthy
     environment:
+      REDIS_URL: redis://redis:6379/0
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}

@@ -18,10 +18,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from parcels.views import ParcelTypeListView, register_parcel
+from parcels.views import ParcelTypeListView, parcel_collection, parcel_detail
 
 urlpatterns = [
-    path("api/parcels/", register_parcel, name="parcel-register"),
+    path("api/parcels/", parcel_collection, name="parcel-register"),
+    path("api/parcels/<uuid:parcel_id>/", parcel_detail, name="parcel-detail"),
     path("api/parcel-types/", ParcelTypeListView.as_view(), name="parcel-type-list"),
     path("admin/", admin.site.urls),
 ]
