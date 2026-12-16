@@ -13,8 +13,24 @@ Django-проект на Python 3.12 и Poetry.
 docker compose up
 ```
 
-Откройте http://127.0.0.1:8000/api/parcel-types/.
+Откройте Swagger UI http://127.0.0.1:8000/api/docs/.
+Схема OpenAPI доступна по адресу http://127.0.0.1:8000/api/schema/.
 После изменения зависимостей пересоберите образ командой `docker compose up --build`.
+
+## Помощник по доставке
+
+Добавьте `OPENAI_API_KEY` в корневой `.env` и выполните `docker compose up -d web`.
+При запуске `docker compose up` сервис `index_rules` загружает правила в Qdrant
+и завершает работу. Для первой загрузки модели нужен интернет.
+После правки правил можно обновить индекс вручную.
+
+```bash
+docker compose exec web poetry run python -m src.support.search
+```
+
+Для запроса отправьте `{"question":"Можно ли отправить ноутбук?"}` методом
+`POST` на `/api/support/questions/` с заголовком `Content-Type: application/json`.
+Вопрос и подходящие фрагменты правил отправляются в OpenAI.
 
 ## Проверки кода
 

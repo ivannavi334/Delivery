@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 )
 def register_parcel(parcel_id: str, owner_id: str, data: dict) -> None:
     """Сохранить посылку один раз и рассчитать доставку при наличии курса."""
-    parcel, _ = Parcel.objects.get_or_create(
+    parcel, created = Parcel.objects.get_or_create(
         pk=parcel_id,
         defaults={
             "owner_id": owner_id,
@@ -37,8 +37,18 @@ def register_parcel(parcel_id: str, owner_id: str, data: dict) -> None:
             "content_value_usd": Decimal(data["content_value_usd"]),
         },
     )
-    if parcel.delivery_cost_rub is None:
-        save_cost(parcel, get_usd_rate())
+    if created:
+        logger.info("Посылка %s сохранена", parcel_id)
+    if parcel.delivery_cost_rub is not None:
+        return
+    try:
+        rate = get_usd_rate()
+    except (httpx.HTTPError, DecimalException, ValueError, KeyError, TypeError) as exc:
+        logger.warning(
+            "Посылка %s: ошибка курса USD (%s)", parcel_id, type(exc).__name__
+        )
+        raise
+    if save_cost(parcel, rate):
         logger.info("Рассчитана доставка посылки %s", parcel_id)
 
 

@@ -17,10 +17,15 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from parcels.views import ParcelTypeListView, parcel_collection, parcel_detail
+from support.views import ask_support
 
 urlpatterns = [
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
+    path("api/support/questions/", ask_support, name="ask-support"),
     path("api/parcels/", parcel_collection, name="parcel-register"),
     path("api/parcels/<uuid:parcel_id>/", parcel_detail, name="parcel-detail"),
     path("api/parcel-types/", ParcelTypeListView.as_view(), name="parcel-type-list"),
