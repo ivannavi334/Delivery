@@ -1,16 +1,16 @@
-.PHONY: check lint format format-check type-check security complexity hooks
+.PHONY: check lint format format-check type-check security complexity hooks test test-all
 
 check: lint format-check type-check security complexity
 
 lint:
-	poetry run ruff check src
+	poetry run ruff check src tests
 
 format:
-	poetry run ruff check --fix src
-	poetry run black src
+	poetry run ruff check --fix src tests
+	poetry run black src tests
 
 format-check:
-	poetry run black --check src
+	poetry run black --check src tests
 
 type-check:
 	poetry run mypy src
@@ -23,3 +23,9 @@ complexity:
 
 hooks:
 	poetry run pre-commit install
+
+test:
+	poetry run pytest --cov=src --cov-report=term-missing
+
+test-all:
+	poetry run pytest -o addopts= --cov=src --cov-report=term-missing

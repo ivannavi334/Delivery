@@ -5,3 +5,5 @@ __pycache__/
 .ruff_cache/
 .env
 db.sqlite3
+.pytest_cache/
+.coverage

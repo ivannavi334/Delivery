@@ -7,4 +7,4 @@ repos:
         entry: make check
         language: unsupported
         pass_filenames: false
-        files: '^(src/.*\.pyi?|pyproject\.toml|poetry\.lock|Makefile|\.pre-commit-config\.yaml)$'
+        files: '^((src|tests)/.*\.pyi?|pyproject\.toml|poetry\.lock|Makefile|\.pre-commit-config\.yaml)$'
