@@ -24,9 +24,7 @@ load_dotenv(BASE_DIR.parent / ".env")
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # The generated key is only for local development.
-SECRET_KEY = (
-    "django-insecure-2h26*p$ok+!f24mr6@y409s1pgc-6!!ari^1gjwfcrxems98zn"  # nosec B105
-)
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
