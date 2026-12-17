@@ -1,0 +1,108 @@
+x-app: &app
+  build: .
+  environment: &app_env
+    HF_HUB_DISABLE_XET: "1"
+    HF_HUB_DOWNLOAD_TIMEOUT: "60"
+    QDRANT_URL: http://qdrant:6333
+    CELERY_BROKER_URL: amqp://delivery:${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}@rabbitmq:5672//
+    REDIS_URL: redis://redis:6379/0
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+  volumes:
+    - ./src:/app/src
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/6333"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  index_rules:
+    <<: *app
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+      - model_cache:/root/.cache/huggingface
+    command: poetry run python -m src.support.search
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: delivery
+      POSTGRES_USER: delivery
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "delivery", "-d", "delivery"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6380:6379"
+
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: delivery
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  web:
+    <<: *app
+    environment:
+      <<: *app_env
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - ./src:/app/src
+      - model_cache:/root/.cache/huggingface
+    depends_on:
+      qdrant:
+        condition: service_started
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    command: sh -c "poetry run python src/manage.py migrate && exec poetry run python src/manage.py runserver 0.0.0.0:8000"
+
+  worker:
+    <<: *app
+    depends_on:
+      web:
+        condition: service_started
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    command: poetry run celery --workdir src -A config.celery worker -l INFO --concurrency=2
+
+volumes:
+  model_cache:
+  qdrant_data:
+  postgres_data:
+  rabbitmq_data:

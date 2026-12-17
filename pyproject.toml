@@ -1,0 +1,60 @@
+[project]
+name = "delivery"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=5.2,<5.3",
+    "psycopg[binary] (>=3.1.8,<4)",
+    "python-dotenv (>=1.2.4,<2.0.0)",
+    "djangorestframework (>=3.16,<4)",
+    "redis (>=8.2.1,<9.0.0)",
+    "httpx (>=0.29.0,<0.30.0)",
+    "celery (>=5.7,<6)",
+    "packaging (>=26.3,<27)",
+    "onnxruntime (>=1.32.0,<2.0.0)",
+    "tokenizers (>=0.23.3,<0.24.0)",
+    "numpy (>=2.5.5,<3.0.0)",
+    "huggingface-hub (>=2.7.0,<3.0.0)",
+    "drf-spectacular[sidecar] (>=0.30.0,<0.31.0)",
+]
+
+[tool.poetry]
+package-mode = false
+
+[dependency-groups]
+dev = [
+    "ruff (>=0.17.7,<0.18.0)",
+    "radon (>=6.0.1,<7.0.0)",
+    "pre-commit (>=4.4,<5)",
+    "bandit (>=1.9.4,<2.0.0)",
+    "mypy",
+    "black (>=26.12.0,<27.0.0)",
+    "django-stubs[compatible-mypy] (>=5.2,<5.3)",
+    "djangorestframework-stubs (>=3.16,<4)",
+    "celery-types (>=0.26.0,<0.27.0) ; python_version >= \"3.12\" and python_version < \"4\"",
+    "pytest (>=9.2.0,<10.0.0)",
+    "pytest-django (>=4.14.0,<5.0.0)",
+    "pytest-cov (>=7.1.0,<8.0.0)",
+]
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["RUF012"]
+
+[tool.mypy]
+mypy_path = "src"
+explicit_package_bases = true
+check_untyped_defs = true
+plugins = ["mypy_django_plugin.main"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["integration: временные контейнеры Docker и настоящая модель эмбеддингов"]
+addopts = "-m 'not integration'"
