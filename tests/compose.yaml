@@ -1,0 +1,25 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: tester
+      RABBITMQ_DEFAULT_PASS: ${TEST_PASSWORD:?}
+    ports: ["127.0.0.1::5672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1::6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    ports: ["127.0.0.1::6333"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/6333"]
+      interval: 1s
+      retries: 15
